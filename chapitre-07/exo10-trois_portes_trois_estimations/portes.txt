@@ -1,0 +1,36 @@
+Module :
+
+
+Après le projet : D:\Kits\Canvas\Canvas.jenga:80:    "NKStream": 
+['NKContainers', 'NKCore', 'NKFileSystem', 'NKLogger', 
+'NKMemory', 'NKPlatform', 'NKThreading'],
+D:\Kits\Canvas\Canvas.jenga:199:                "NKStream": 
+"NKStream.lib",
+D:\Kits\Canvas\Canvas.jenga:237:                "NKStream": 
+"NKStream.lib",
+
+Estimation : En programmation, un stream (ou flux) désigne un flux de données continu traité de manière séquentielle et en temps réel. Il permet de manipuler de grands volumes de données (fichiers, réseau, événements) morceau par morceau, sans tout charger en mémoire, grâce à des opérations de filtrage, de mapping ou de réduction.
+
+Pour le module NKStream, ses 7 dépendances se répartissent et s'expliquent ainsi :
+
+1. Ressources et Entrées/Sorties (ce avec quoi le module travaille)
+NKFileSystem : Gère les fichiers. Il permet au stream d'ouvrir, de lire ou d'écrire des flux de données directement depuis le système de stockage.
+
+NKThreading : Gère les threads. Il permet d'exécuter et de synchroniser le traitement des flux de manière asynchrone, concurrente ou parallèle.
+
+2. Briques générales et infrastructure transversale
+NKCore : Le socle fondamental du système, qui fournit les types de données de base et les utilitaires transversaux indispensables.
+
+NKContainers : Les structures de données (tampons/buffers, listes, collections) utilisées pour stocker et organiser temporairement les morceaux de données qui transitent dans le stream.
+
+NKMemory : La gestion de la mémoire et des allocations. Elle est cruciale pour allouer, réutiliser et libérer efficacement la mémoire lors du traitement de flux continus.
+
+NKLogger : Le système de journalisation. Il sert à tracer les états, le débogage, le suivi des performances et la remontée des erreurs du flux.
+
+NKPlatform : L'abstraction de la plateforme et du système d'exploitation, permettant au module de s'exécuter de manière portable (OS-agnostique).
+
+Après un programme :
+
+Après les en-têtes :
+
+L'écart :
