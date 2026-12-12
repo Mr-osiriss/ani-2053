@@ -1,0 +1,26 @@
+commit : e3c43da
+Minutes : 20
+
+Le fichier de projet : GemCrush.jenga déclare une seule application fenêtrée C++17 qui compile tout src/**.cpp, dépend de 20 modules du moteur (dont NKWindow, NKCanvas, NKGui, NKAudio, NKFileSystem) et vise Windows, Linux (xlib, xcb, wayland, headless), macOS, Android et HarmonyOS en portrait, iOS (déclaré mais non éprouvé, dit le fichier) et Web ; aucun dossier assets : gemmes dessinées par géométrie et police embarquée.
+Le main : src/main.cpp (1192 lignes) monte fenêtre, rendu NKCanvas, NKGui et audio, tient la machine à états Menu/Map/Game, porte lui-même des règles de niveau (score = cases x 10 x cascade, objectifs, coups, chrono) et se lance avec --backend, --selftest, --capture, --size, --showcase, --level.
+Les en-têtes : quatre en-têtes de règles (NkGem : une gemme ; NkGemBoard : la grille, l'échange, les cascades ; NkMatchFinder : les alignements de 3 et plus ; NkGemLevels : 30 niveaux, modes, étoiles et progression Load/Save) et cinq dans Ui (Art, Audio, Hud, Screens, Theme) ; piège : NkGemBoard.h, rangé hors de Ui, inclut NKWindow/Core/NkEvent.h et NKGui/Core/NkGuiDrawList.h, donc le plateau dépend des événements de fenêtre et se dessine lui-même (Draw, OnEvent).
+Les tests : pas de dossier de tests ; le main contient RunSelfTest (--selftest, sans fenêtre ni GPU), 8 cas dont des cas négatifs (geste sous le seuil, perdant sans étoile, temps qui coule si l'objectif n'est pas atteint) qui couvrent geste, carte, déterminisme des niveaux et étoiles ; le code de sortie est le nombre d'échecs, et le workflow .github/workflows/build-gemcrush.yml le lance sur Linux et macOS.
+
+Le rapport règles/glue : 2778 / 4145
+
+Ce que je sais :
+- Règles (src/Gemcrush hors Ui, 8 fichiers) : 2778 lignes avec wc -l ; glue (src/main.cpp + Ui, 10 fichiers) : 1192 + 2953 = 4145 lignes. La glue pèse plus que les règles.
+- La séparation règles/glue n'est pas nette : NkGemBoard.h dépend de NKWindow et de NKGui, NkGem.h porte des réactions d'interface (OnHoverEnter, OnPressed, OnClicked...), et une part des règles est dans la glue (comptage du score dans main.cpp, NkGemSpentFraction et NkGemResourceRuns déclarées dans Ui/NkGemHud.h).
+- Les étoiles dépendent de la ressource dépensée (coups ou temps) et non du score : NkStarsFromSpend, NkStarFill, NkStarIsLit ; targetScore n'est plus qu'un repère affiché.
+- Les 30 niveaux viennent de NkMakeLevel(index) et doivent être déterministes (cas 6 du selftest).
+- Souris et tactile passent par un même geste (ReadPointer) ; la barre de titre dessinée n'existe que sur Windows, Linux et macOS.
+
+Ce que j'ignore encore :
+- Comment NkGemBoard enchaîne échange, suppression, chute et remplissage, et à quelles conditions il crée une gemme spéciale : seuls les noms, les phases et les durées sont dans l'en-tête.
+- L'algorithme de NkMatchFinder : comment il traite les formes en L ou en T et comment il choisit la case de la spéciale.
+- Comment NkMakeLevel fabrique chaque niveau (graine, progression de difficulté, mode attribué à chaque index).
+- Où et dans quel format NkGemProgress::Save écrit la progression, et ce qui se passe si le fichier est corrompu.
+- Les seuils exacts des étoiles : je ne connais que les points testés (10 % de ressource dépensée = 3, 50 % = 2, 95 % = 1).
+- Comment main.cpp, NkGemBoard et le HUD se partagent l'état de partie pendant une cascade (qui détient le score, qui décide de la fin) : je ne le vois que par les appels du main.
+- Si le selftest passe au commit e3c43da : je ne l'ai ni compilé ni lancé, et j'ignore si la CI tourne sur Windows, Android, HarmonyOS ou le Web.
+- Ce que font les modules Ui (NkGemAudio, NkGemScreens) au-delà de leurs déclarations, et si le jeu tient sur un vrai mobile.
