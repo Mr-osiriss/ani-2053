@@ -1,0 +1,52 @@
+commit : e3c43da (github.com/Rihen-Universe/Nkentseu)
+
+Le symptôme :
+NkThreadPool::EnqueuePriority ne fait pas passer une tâche haute (+2) avant une tâche basse (-2) :
+les deux sont servies dans l'ordre d'arrivée. Le commentaire de NkThreadPool.h annonce une
+« Priority queue : ordonnancement par priorité (high/normal/low) » (ligne 18) et, sur
+EnqueuePriority, « Les tâches high-priority sont traitées avant les normal/low » (ligne 150) ;
+la ligne suivante (151) précise pourtant « Implémentation actuelle : la priorité est ignorée
+(stub pour extension future) », comme l'exemple 5 (lignes 422-424). L'en-tête se contredit donc :
+la promesse et sa limite figurent toutes deux dans le même commentaire.
+
+Le témoin :
+temoin.cpp (38 lignes) crée un NkThreadPool d'un seul ouvrier. La première tâche attend un
+NkSemaphore initialisé à 0 ; pendant ce temps, une tâche basse puis une tâche haute sont
+soumises par EnqueuePriority. Le feu est libéré, Join() attend, l'ordre d'exécution est noté.
+Le second essai soumet la haute d'abord. Sortie (identique sur 100 exécutions) :
+  basse soumise en premier : obtenu basse puis haute, attendu haute puis basse ECHEC
+  haute soumise en premier : obtenu haute puis basse, attendu haute puis basse OK
+Construction (Linux x86_64, clang 18.1.3, depuis le dossier contenant Nkentseu/ et temoin.cpp) :
+  K=Nkentseu/Kernel
+  L="System/NKThreading Foundation/NKContainers Foundation/NKMemory Foundation/NKCore
+     Foundation/NKPlatform"
+  I=""; for d in $L; do I="$I -I$K/$d/src"; done
+  mkdir -p obj; n=0
+  for d in $L; do for f in $(find $K/$d/src -name '*.cpp'); do n=$((n+1));
+    clang++ -std=c++17 -O1 $I -I$K/$d/pch -c $f -o obj/$n.o; done; done
+  clang++ -std=c++17 -O1 $I temoin.cpp obj/*.o -lpthread -o temoin && ./temoin
+
+Ce que j'ai éliminé :
+- Le hasard de l'ordonnancement : un seul ouvrier, bloqué par le feu pendant les deux
+  soumissions ; les deux tâches sont donc en file avant que l'une ne démarre.
+- Le mode dégradé sans ouvrier (exécution immédiate dans Enqueue, NkThreadPool.cpp:227-235) :
+  s'il était actif, le témoin resterait bloqué sur le feu ; il se termine normalement.
+- Un pool qui servirait la haute par hasard : le second essai donne l'ordre attendu, le premier
+  non. Seul un service dans l'ordre d'arrivée explique les deux résultats.
+
+Ce que je soupçonne :
+Le corps de NkThreadPool::EnqueuePriority (NkThreadPool.cpp:493-498) transmet la tâche à
+Enqueue() et neutralise le paramètre par « (void)priority; ». Enqueue la pousse dans mQueue,
+déclarée « NkQueue<Task> mQueue; ///< Queue FIFO » (ligne 110, Push ligne 242), et WorkerLoop la
+retire par Front()/Pop() (lignes 438-439). Rien ne lit la priorité entre la soumission et
+l'exécution. L'exemple 14 de l'en-tête (lignes 765 et suivantes) décrit une file à priorité
+qui n'est pas branchée.
+
+Ce que je n'ai pas vérifié :
+- Windows, MSVC et les autres plateformes : un seul essai, sous Linux x86_64 avec clang 18.
+- La construction officielle par les fichiers .jenga : j'ai compilé les sources à la main,
+  sans leurs defines (_DEBUG, NDEBUG...) ni leurs options.
+- La priorité 0 (normale) et les valeurs hors de [-2, +2].
+- Plus de deux tâches en attente, ou plus d'un ouvrier.
+- EnqueueAffinity, que l'en-tête (ligne 160) annonce aussi comme ignorée.
+- Les autres usages de EnqueuePriority dans le moteur, qui pourraient compter sur la promesse.
