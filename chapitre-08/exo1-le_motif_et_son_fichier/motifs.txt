@@ -1,0 +1,73 @@
+Kit Canvas du 22 octobre 2026. Chemins relatifs a include/. Lignes recopiees sans l'indentation.
+
+Stratégie :
+NKCanvas/Renderer/Core/NkIRenderer2D.h:46
+class NkIRenderer2D {
+Interface commune du rendu 2D. Chaque backend en est une version (OpenGL, Vulkan, DX11,
+DX12, Software : NKCanvas/Backend/OpenGL/NkOpenGLRenderer2D.h:13). Le choix se fait a
+l'execution par l'API demandee dans NkContextDesc. Le code appelant ne voit que l'interface.
+
+Fabrique :
+NKCanvas/Renderer/Core/NkRenderer2DFactory.h:36
+static NkIRenderer2D *Create(NkIGraphicsContext *ctx);
+Rend un NkIRenderer2D sans dire quelle classe concrete : le choix du backend est fait ici
+seulement. Elle impose son allocateur : NkRenderer2DFactory.h:41 "static void
+Destroy(NkIRenderer2D *renderer);", et la ligne 40 interdit delete (alloue par NKMemory).
+Le corps de Create est dans la bibliotheque compilee NKCanvas : l'en-tete le montre.
+
+Façade :
+NKCanvas/Renderer/Targets/NkRenderWindow.h:54
+NkRenderWindow(NkWindow &window, const NkContextDesc &desc) noexcept;
+Un seul constructeur cree le contexte (NkContextFactory) et le renderer
+(NkRenderer2DFactory) ; l'utilisateur n'appelle ensuite que Clear, Draw et Display.
+Le corps est dans la bibliotheque compilee NKCanvas : l'en-tete le montre.
+
+Patron de méthode :
+NKCanvas/Renderer/Batch/NkBatchRenderer2D.h:170
+virtual void UploadProjection(const float32 proj[16]) = 0;
+Flush() (NkBatchRenderer2D.h:48, "void Flush() override;") est le squelette fixe ; seules
+les etapes UploadProjection, SubmitBatches (ligne 167), BeginBackend, EndBackend changent
+selon le backend. Le corps de Flush est dans la bibliotheque compilee NKCanvas.
+
+Observateur :
+NKEvent/NkEventDispatcher.h:138
+template <typename T, typename Fn> bool Dispatch(Fn &&fn) {
+Chaque partie interessee passe une fonction anonyme pour un type d'evenement ; l'evenement
+ne connait pas ceux qui le traitent. Code visible dans l'en-tete (modele).
+
+Singleton :
+NKMemory/NKMemory.h:204
+static NkMemorySystem &Instance() noexcept;
+Le constructeur est prive (NKMemory.h:506, "NkMemorySystem() noexcept;") : un seul objet,
+atteint partout par Instance(). Le corps est dans la bibliotheque compilee NKMemory.
+Les Instance() de NkConfig.h:1287 et NkCGXDetect.h:1055 ne sont que des exemples en
+commentaire.
+
+Adaptateur :
+NKCanvas/UI/NkGuiCanvasBackend.h:213
+void Submit(const nkentseu::nkgui::NkGuiDrawList &dl, nkentseu::uint32 fbW, nkentseu::uint32 fbH) {
+NKGui produit des NkGuiDrawList, NKCanvas attend des appels NkIRenderer2D : Submit traduit
+l'un vers l'autre, jusqu'a NkGuiCanvasBackend.h:455 (mRenderer->DrawVertices(...)).
+En-tete seul, sans .cpp : le code est entierement visible.
+
+Composite :
+NKCanvas/Renderer/Core/NkTransform.h:37
+//   Pour un parent qui contient un enfant : world = parent * local.
+Motif montre SEULEMENT EN COMMENTAIRE : la composition parent/enfant est decrite ici et
+dans NkRenderStates.h:8-9, mais aucun en-tete ne declare un noeud qui contient des enfants.
+Le code ne fournit que la multiplication : NkTransform.h:203 "NkTransform operator*(const
+NkTransform &other) const noexcept {".
+
+Commande :
+Absente du kit. Aucune classe de NKCanvas, NKGui ou NKEvent ne represente une action avec
+Execute/Undo pour la garder, la rejouer ou la defaire. Elle manque la ou on l'attend :
+NKGui/Core/NkGuiTypes.h:98
+// Raccourcis éditeur (Phase 4) : G, K, /, [, ], Z/Y (undo/redo).
+Les touches undo/redo sont prevues, mais rien ne stocke l'action a defaire.
+Ce qui s'en approche le plus : NKGui/Core/NkGuiDrawList.h:49 "struct NkGuiDrawCmd {",
+un ordre de dessin garde dans une liste (ligne 67) puis rejoue par
+NkGuiCanvasBackend::Submit, mais sans annulation.
+Montre seulement en commentaire : NKThreading/NkFuture.h:892 "virtual void Execute() = 0;"
+(classe AsyncTask d'un exemple, dans le bloc /* */ des lignes 642 a 929).
+Piege de nom : NkActionCommand (NKEvent/NkEventDispatcher.h:642) relie un nom a une touche,
+ce n'est pas une action objet.
