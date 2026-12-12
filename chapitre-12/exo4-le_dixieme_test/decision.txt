@@ -1,0 +1,22 @@
+Le dixième test :
+Un temps négatif ne repousse pas une sauvegarde due. La planche est modifiée, on avance de
+29 secondes sur un intervalle de 30, puis Tick reçoit dt = -1000 (saut arrière de la source
+de temps), puis dt = 1. Le test attend une demande de sauvegarde à ce dernier Tick, comme
+si le pas négatif n'avait pas existé. Aucun des neuf tests ne donne à Tick autre chose
+qu'un pas positif : ils ne disent rien de ce que doit faire un temps qui recule.
+
+Il passait du premier coup : non
+La première version de Tick ajoutait dt au temps écoulé sans le regarder. Après -1000, le
+compteur valait -971 secondes : la sauvegarde due aurait attendu plus de seize minutes de
+plus. Le test 10 affichait ECHEC, les neuf autres OK.
+
+La décision :
+Le code avait tort, pas le test. La deuxième règle dit seulement qu'on ne sauve pas plus
+souvent que l'intervalle ; elle ne dit nulle part qu'un temps négatif peut retarder une
+sauvegarde. Le temps réel ne recule pas : un dt négatif ne peut venir que d'une erreur de
+l'appelant ou d'une source de temps qui saute, et le laisser entrer dans le compteur
+transforme cette erreur en perte de travail, ce que la sauvegarde automatique doit
+empêcher. J'avais pris sans le savoir la décision « tout dt compte » ; je la remplace par
+« un dt négatif est ignoré » : Tick n'ajoute dt que s'il est strictement positif. Un dt
+nul reste accepté, pour qu'un intervalle nul sauve à chaque Tick dès qu'il y a une
+modification. Après correction, les dix tests passent.
