@@ -1,0 +1,40 @@
+commit : e3c43da
+
+L'identité est-elle exacte : non
+Elle n'est vraie qu'à l'arrondi float32 près. ToProjectionMatrix range 2/W, -2/H et les
+translations, qui ne sont pas représentables exactement en float32 (sauf si W ou H est une
+puissance de 2), puis la projection et le viewport ajoutent chacun leurs arrondis. Mesuré :
+écart max 6.10351562e-05 px (800x600, 1280x720), 0.000122070312 px (1920x1080),
+3.05175781e-05 px (333x217), soit au plus un ulp de la coordonnée (1 ulp de 1920 vaut 2^-13).
+Seuls 25 % à 51 % des points retombent exactement (210048 sur 481401 pour 800x600).
+
+Ce que le test autorise :
+Un écart max strictement inférieur à 0.001 pixel (un millième), mesuré comme le plus grand de
+|px - x| et |py - y| sur chaque point entier de [0, W] x [0, H]. Comparer par == ferait échouer
+un code juste. Cette marge vaut plus de 8 fois le pire écart mesuré (0.000122 px) et reste
+mille fois plus petite qu'un pixel. Le témoin zoomé x2 (centre 400,300, taille 400x300)
+s'écarte de 400 pixels : le test sait échouer, et un moteur qui ne projette rien ne passerait pas.
+
+Ce que le test ne prouve pas :
+- Que la projection soit l'identité pour une rotation non nulle, une vue décalée, ou un
+  viewport autre que (0, 0, W, H) : seuls la vue par défaut et le témoin sont testés.
+- Que les dorsaux GPU (OpenGL, Vulkan, DX, Metal) donnent le même résultat : on recopie
+  seulement les deux étapes du dorsal logiciel, en float32 sur cette machine. Un autre
+  compilateur ou une contraction en FMA peut changer les derniers bits.
+- Les points non entiers, les tailles hors des quatre testées (très grandes surtout, où un
+  ulp grandit), ni la rastérisation : un écart de 1e-4 sur un sommet pile sur x.5 peut
+  changer le pixel couvert par la règle de remplissage.
+- Que la copie des deux étapes soit celle du dorsal : si le dorsal change, le test ne le
+  voit pas.
+
+Avertissements du moteur (non modifié, compilation clang++ -Wall -Wextra) :
+NkRenderer2DTypes.cpp:90 et 91 : variables inutilisées 'half_w' et 'half_h'.
+NkRenderer2DTypes.cpp:13 : fonction statique inutilisée 'MatIdentity'.
+En-têtes du socle inclus : paramètres inutilisés (NkEndianness.h:700, NkFoundationLog.h:538
+et 556, NkStringView.h:1617, NkFormat.h:242), qualificatif const ignoré (NkPlatform.h:955).
+Aucun avertissement dans test_identite.cpp.
+
+Construction (Linux, clang++ 18, C++17) : chaque .cpp de NKPlatform, NKCore, NKMemory,
+NKContainers et NKMath compilé avec son dossier pch et rangé en bibliothèque statique, puis
+clang++ test_identite.o NkRenderer2DTypes.o -lNKMath -lNKContainers -lNKMemory -lNKCore
+-lNKPlatform. Même sortie avec g++ -O0.
