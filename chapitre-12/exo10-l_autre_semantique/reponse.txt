@@ -1,0 +1,28 @@
+La fenêtre de chacune :
+Depuis la sauvegarde : rien n'a été sauvé au départ, donc le temps écoulé compte depuis le
+lancement. Avant l'appel 150, il vaut 149 secondes, sans modification : Tick rend faux.
+Touch() arrive, puis l'appel 150 porte le compteur à 150, au-delà de 60 : Tick rend vrai,
+Saved() remet le compteur à zéro. Secours 150, fenêtre 150 - 150 = 0.
+Depuis la modification : Touch() remet le compteur à zéro juste avant l'appel 150. L'appel
+150 le porte à 1, l'appel 151 à 2, ..., l'appel 208 à 59 : Tick rend faux. L'appel 209 le
+porte à 60 : Tick rend vrai. Secours 209, fenêtre 209 - 150 = 59. Le test qui distingue
+dit la même chose : après 600 secondes sans rien changer, une modification est sauvée au
+Tick suivant depuis la sauvegarde (vrai), mais pas depuis la modification (faux).
+
+Ce que perd l'artiste qui part déjeuner :
+Avec le comptage depuis la sauvegarde, rien : son travail est en secours dès l'appel 150,
+vingt secondes avant qu'il parte après l'appel 170. Avec le comptage depuis la
+modification, le secours n'existe pas encore quand il part : de l'appel 171 à l'appel 208,
+il est absent et sa modification n'est que dans la mémoire du programme. Une coupure de
+courant ou un plantage dans ces 38 secondes lui fait perdre sa modification, alors qu'il
+n'est plus là pour la refaire ni pour s'en apercevoir. La fenêtre de perte passe de 0 à 59
+secondes, dont 38 sans personne devant l'écran.
+
+La sémantique que je garde :
+Je garde l'intervalle compté depuis la dernière sauvegarde. Il respecte la deuxième règle
+(pas plus d'une sauvegarde par intervalle) sans retarder la première sauvegarde après un
+long calme : la modification de l'artiste est sauvée au premier Tick, avant qu'il parte.
+Le comptage depuis la modification fait l'inverse : chaque Touch() repousse le secours, et
+un artiste qui modifie plus souvent qu'une fois par minute ne serait jamais sauvé tant
+qu'il travaille. Pour la sauvegarde automatique, ce qui compte est le temps depuis lequel
+le travail n'est pas protégé, pas le temps depuis le dernier geste.
