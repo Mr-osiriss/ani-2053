@@ -1,0 +1,26 @@
+Kit Canvas du 22 octobre 2026, en-tetes de Canvas/include/NKEvent.
+
+Situations :
+1. Fleche droite tenue : pull, l'appui dure ; NkKeyboardInputState::IsKeyPressed NkEventState.h:463
+   Lu chaque image via GetInputState(). Pas NkKeyPressEvent : il n'arrive qu'une fois, a l'appui,
+   puis NkKeyRepeatEvent suit le rythme de repetition de l'OS, pas celui des images.
+2. Appui sur Echap : push, il arrive a un instant ; NkKeyPressEvent NkKeyboardEvent.h:972
+   Abonnement par AddEventCallback<NkKeyPressEvent>(). Pas IsKeyPressed : vrai a chaque image
+   tant que la touche reste enfoncee.
+3. Position de la souris : pull, elle dure a tout moment ; NkMouseInputState::x NkEventState.h:563
+   Champs x et y lus quand on en a besoin. Pas NkMouseMoveEvent : rien n'arrive si la souris est
+   immobile, et plusieurs arrivent dans une meme image.
+4. Fichier depose : push, le depot arrive a un instant ; NkDropFileEvent NkDropEvent.h:373
+   Aucun etat a interroger : l'evenement porte les chemins et la position du depot.
+5. Fenetre redimensionnee : push, a un instant ; NkWindowResizeEvent NkWindowEvent.h:453
+   On refait la vue a cet instant seulement, au lieu de comparer la taille a chaque image.
+6. Double-clic : push, l'OS le detecte a un instant ; NkMouseDoubleClickEvent NkMouseEvent.h:684
+   Pas IsButtonPressed : il dit seulement si le bouton est enfonce, sans compter les clics.
+
+Les deux bogues :
+- Echap en pull : IsKeyPressed(NK_ESCAPE) teste a chaque image reste vrai pendant toute la duree
+  de l'appui, soit plusieurs images. Le menu pause s'ouvre, se ferme et se rouvre : l'action part
+  trois fois pour un seul appui.
+- Fleche droite en push : le personnage avance sur NkKeyPressEvent. Il fait un pas a l'appui, puis
+  s'arrete pendant le delai de repetition de l'OS, et ne repart qu'au rythme des NkKeyRepeatEvent ;
+  si on bouge seulement a l'appui, il s'arrete tout de suite alors que la touche est maintenue.
