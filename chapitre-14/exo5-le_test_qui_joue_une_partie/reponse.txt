@@ -1,0 +1,10 @@
+commit : e3c43da
+
+Ce que le banc vérifie déjà :
+NkDamesBanc.cpp teste les règles sur des positions posées à la main : 20 pièces par camp et 9 coups d'ouverture sans prise au départ (cas 1), prise obligatoire (2), rafle maximale (3), prise du pion en arrière et interdiction d'avancer en arrière (4 et 5), dame volante (6), promotion seulement en fin de coup (7), camp bloqué déclaré perdant avec NOIR gagnant (8). Son cas 9 joue une partie avec NkDamesChoisirCoup (IA, graine 12345) et vérifie seulement qu'aucun coup n'est refusé et qu'au moins 20 tours sont joués, avec un plafond de 400 tours.
+
+Ce que mon test ajoute :
+Une partie complète depuis une partie neuve, jouée par CoupsLegaux seul (toujours le premier coup de la liste), sans l'IA : on teste les règles, pas la stratégie. Il exige que la partie FINISSE (EstTerminee vrai avant 1000 coups ; le cas 9 du banc passe même s'il s'arrête au plafond), que le camp au trait n'ait plus aucun coup, et que le gagnant lu après la fin soit l'autre camp. Il rejoue la partie et compare nombre de coups, gagnant et damier final octet par octet : les règles sont déterministes. Résultat à e3c43da : 94 coups, NOIR gagne, blancs 0 pièce, noirs 14. Il se construit avec NkDamesRegles.cpp et le socle seuls (ni NKCanvas, ni NKGui, ni NKLogger), ce qui prouve la séparation promise en tête de NkDamesRegles.h.
+
+Ce qu'il ne protège pas :
+Il ne suit qu'une seule ligne de jeu (premier coup à chaque tour) : une règle fausse jamais atteinte sur ce chemin passe inaperçue. Il ne vérifie pas qu'un coup est légal au sens du jeu (il fait confiance à CoupsLegaux) ni que Jouer refuse un coup illégal. Il ne fige pas le nombre attendu (94) : un changement de règles qui garde une partie finie et déterministe reste vert. Il ne couvre ni NkDamesChoisirCoup, ni les niveaux d'IA, ni CoupsDepuis, ni l'interface, ni la mise en page. Une fin par blocage n'est pas distinguée d'une fin par plus de pièces.
