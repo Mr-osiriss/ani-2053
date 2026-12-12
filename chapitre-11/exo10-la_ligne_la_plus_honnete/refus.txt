@@ -1,0 +1,12 @@
+La ligne refusée : relecture-plus-rapide
+
+Ma défense : J'ai chronométré l'ouverture d'une planche de deux cents images : elle prend
+moins d'une milliseconde, soit mille fois moins que le temps qu'il faut pour cligner des yeux.
+Rendre cette étape plus rapide demanderait de réécrire la façon dont le fichier est lu, avec
+le risque de perdre des planches, pour un gain que personne ne pourrait voir à l'écran. Si
+l'ouverture vous semble lente, la cause est ailleurs, et c'est elle qu'il faut trouver.
+
+Ce que je propose à la place : Je propose de mesurer l'ouverture complète sur votre propre
+planche, depuis le double-clic jusqu'à l'image affichée, et de noter chaque étape. Si une
+attente apparaît, par exemple le chargement des images en mémoire graphique, elle deviendra
+une ligne de la liste avec son nombre, et elle passera devant le reste.

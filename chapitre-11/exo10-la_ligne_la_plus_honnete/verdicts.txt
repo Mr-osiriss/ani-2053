@@ -1,0 +1,10 @@
+MAINTENANT etoile-grille MESUREE
+MAINTENANT historique-actions SUPPOSEE
+MAINTENANT secours-propose-au-demarrage SUPPOSEE
+DECOUPER annulation SUPPOSEE
+EN_PASSANT contour-texte MESUREE
+ON_NE_LE_FAIT_PAS relecture-plus-rapide MESUREE
+ON_NE_LE_FAIT_PAS export-pdf SUPPOSEE
+HORS_LISTE tout-reecrire-en-ecs reecriture
+HORS_LISTE calques choix
+VERDICT HONNETE

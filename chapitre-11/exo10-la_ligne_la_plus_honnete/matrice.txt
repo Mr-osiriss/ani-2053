@@ -1,0 +1,10 @@
+9
+etoile-grille 3 1 MESUREE MANQUE
+annulation 5 5 SUPPOSEE MANQUE
+historique-actions 1 2 SUPPOSEE SOCLE annulation
+secours-propose-au-demarrage 4 2 SUPPOSEE MANQUE
+contour-texte 2 2 MESUREE MANQUE
+export-pdf 2 4 SUPPOSEE MANQUE
+tout-reecrire-en-ecs 3 5 SUPPOSEE REECRITURE
+calques 2 3 SUPPOSEE CHOIX
+relecture-plus-rapide 1 3 MESUREE MANQUE
