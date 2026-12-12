@@ -1,0 +1,19 @@
+commit : e3c43da
+
+Les modules composés : NKCanvas, NKGui, NKCore, NKContainers, NKEvent, NKLogger, NKAudio, NKWindow
+(relevés par : git grep -n "#include" -- Applications/NkEchecs/src ; NKMath vient par NKGui/NKCanvas, sans #include direct)
+
+La commande : git grep -n -A1 -e "bool NkDansRect(const" -e "bool NkGuiRectContains(const" -- Applications/NkEchecs/src Kernel/Runtime/NKGui/src
+(sortie : NkEchecsEcran.cpp:38-39 et NkEchecsEcran.h:142 côté jeu, NkGuiTypes.h:413-414 côté NKGui)
+
+Ce que j'ai comparé :
+- En-tête NkEchecsJeu.h:9-11 : « ni fenetre, ni boucle, ni pointeur souris/doigt, ni zone sure, ni rotation, ni cycle de vie mobile. Tout cela vient de NkCanvasGuiApp. » La classe hérite de renderer::NkCanvasGuiApp (NkEchecsJeu.h:36) et ne surcharge que OnGuiInit/OnLayout/OnPointer/OnKeyPress/OnTick/OnDraw : pas de fenêtre ni de boucle réécrites.
+- MesurerW, Texte, TexteDansBoite (NkEchecsEcran.cpp:26-35) contre NkTexteLargeur, NkTexte, NkTexteDansBoite (NKCanvas/App/NkCanvasTexte.h:48, 60, 100) : corps d'une ligne qui appellent renderer::NkTexte* avec les mêmes arguments -> composition, pas doublon.
+- NkDansRect (NkEchecsEcran.cpp:38) contre NkGuiRectContains (NKGui/Core/NkGuiTypes.h:413, inclus via NkGuiContext.h/NkGuiFont.h) : mêmes entrées (NkRect, point ; NkVec2f et nkgui::NkVec2 sont tous deux math::NkVector2f, NKMath/NkVec.h:1648 et 1667), même résultat bool, mêmes bornes demi-ouvertes (>= x, < x+w ; >= y, < y+h), seul l'ordre des 4 tests change -> doublon.
+- NkEchecsGeometrie::CaseSous (NkEchecsEcran.cpp:42) : convertit un point en (rangée, colonne) de l'échiquier puis vérifie DansDamier ; aucun module inclus ne porte cette conversion (logique propre au jeu). Son premier test refait en ligne le même test demi-ouvert sur `plateau`, mais la fonction dans son ensemble n'a pas d'équivalent.
+- DessinerFond (NkEchecsEcran.cpp:256) : un seul appel à dl.AddRectFilled de NKGui -> composition.
+
+Ce que NkEchecs réécrit :
+- NkDansRect : Applications/NkEchecs/src/Echecs/NkEchecsEcran.cpp:38 (déclarée NkEchecsEcran.h:142) = Kernel/Runtime/NKGui/src/NKGui/Core/NkGuiTypes.h:413 (NkGuiRectContains)
+
+Mon verdict : TIENT_AVEC_RESERVE — tout ce que l'en-tête exclut (fenêtre, boucle, pointeur, zone sûre, rotation, cycle de vie) vient bien de NkCanvasGuiApp et les aides de texte ne font que relayer NKCanvas, mais NkDansRect réécrit à l'identique NkGuiRectContains de NKGui, déjà inclus.
