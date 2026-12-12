@@ -1,0 +1,43 @@
+La hiérarchie :
+Kit Canvas du 22 octobre 2026, NkCanvasApp, fenêtre 960 x 540. Trois niveaux, chacun reçoit
+l'état de son parent et le compose par local.transform *= GetTransform() :
+- niveau 1, racine (Noeud : NkTransformable + NkDrawable) : position (400, 200), sans rotation ;
+- niveau 2, milieu (Noeud, enfant de la racine par pointeur) : position (100, 50), rotation 90° ;
+- niveau 3, enfants du milieu, tous à la position locale (60, 0), sans rotation :
+  un NkSprite avec une texture unie jaune 32 x 32, une Sonde qui compose l'état reçu,
+  et une SondeJetee qui jette l'état reçu (elle dessine un témoin rouge 32 x 32).
+Un Noeud dessine ses enfants avec target.Draw(*enfant, local).
+
+Attendu :
+Calculé avant le lancement. Avec T = Translate(position) * Rotate(angle), et y vers le bas :
+Rotate(90°) envoie (x, y) sur (x cos 90 - y sin 90, x sin 90 + y cos 90) = (-y, x).
+- origine du sprite dans le milieu : Rotate(90°)(60, 0) = (0, 60), plus (100, 50) = (100, 110) ;
+- dans la racine : (100, 110) + (400, 200) = (500, 310).
+Attendu pour la sonde : (500, 310). Le carré jaune tourne de 90° autour de son origine :
+il occupe x de 468 à 500 et y de 310 à 342 dans la fenêtre.
+Sans la rotation, on obtiendrait (560, 250) : la rotation déplace le point de 60 px en x et en y,
+l'écart est donc visible. Attendu pour la sonde qui jette l'état : (60, 0) seulement.
+
+Mesuré :
+[À REMPLIR] Debug, lancé seul (composite_mesures_Debug_seul.txt) :
+  sonde (..., ...)   sonde jetee (..., ...)
+[À REMPLIR] Release, lancé seul (composite_mesures_Release_seul.txt) :
+  sonde (..., ...)   sonde jetee (..., ...)
+[À REMPLIR] Avec --capture=capture.png --capture-frame=10, Debug puis Release :
+  sonde (..., ...)   sonde jetee (..., ...)
+[À REMPLIR] Image : capture écrite ou non. Si oui, où se trouve le carré jaune (attendu près de
+x 468-500, y 310-342) et le carré rouge (attendu en haut à gauche, x 60-92, y 0-32).
+Si capture.png n'est pas écrit : la relecture n'est promise qu'au dorsal DirectX 11, les sondes
+restent la mesure.
+
+Le défaut :
+La SondeJetee imite l'ancien NkSprite, dont le Draw(target, states) jetait l'état reçu : elle
+part d'un NkRenderStates neuf et ne garde que son propre transform.
+[À REMPLIR] Elle donne (..., ...) en Debug et (..., ...) en Release, au lieu de (500, 310) :
+seule sa position locale (60, 0) reste, la translation des deux parents et la rotation du milieu
+sont perdues. À l'image, le témoin rouge apparaît en haut à gauche, loin du carré jaune.
+Ce test aurait attrapé le défaut : il compare une position calculée à la main avec la position
+mesurée d'un enfant placé sous deux parents, dont un tourné. Avec l'ancien sprite, la sonde
+placée comme lui aurait donné (60, 0) au lieu de (500, 310), soit un écart de 440 px en x et
+310 px en y, impossible à manquer. Un test fait seulement avec des formes, qui composaient déjà
+l'état, n'aurait rien vu : c'est en essayant le sprite comme enfant que l'écart apparaît.
