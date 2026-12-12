@@ -1,0 +1,48 @@
+main.cpp:770 ajout ETOILE
+main.cpp:812 ajout ETOILE
+main.cpp:1385 deplacement ETOILE
+main.cpp:1536 deplacement SANS_ETOILE
+main.cpp:1401 echelle ETOILE
+main.cpp:1416 rotation ETOILE
+main.cpp:1430 miroir ETOILE
+main.cpp:1433 miroir ETOILE
+main.cpp:1661 miroir ETOILE
+main.cpp:1886 miroir ETOILE
+main.cpp:1659 opacite ETOILE
+main.cpp:1882 opacite ETOILE
+main.cpp:844 suppression ETOILE
+main.cpp:877 profondeur ETOILE
+main.cpp:1458 rangement ETOILE
+main.cpp:1538 rangement ETOILE
+main.cpp:1614 rangement ETOILE
+main.cpp:1798 rangement ETOILE
+main.cpp:1287 trait ETOILE
+main.cpp:1382 trait ETOILE
+main.cpp:1648 effacement ETOILE
+main.cpp:1652 effacement ETOILE
+main.cpp:1128 ouverture SANS_ETOILE
+
+Le treizième : main.cpp:1455 grille
+La touche G inverse showGrid, que NkRefSerialize enregistre (NkRefFile.h:112). Aucune ligne
+boardDirty = true ne suit : la planche enregistrée change sans étoile. Même cas pour la case
+"Afficher la grille (G)" (main.cpp:1587, 1702) et le crochet d'agent (main.cpp:1572).
+
+Comment je l'ai trouvé :
+Je n'ai pas cherché les douze genres attendus, mais les arguments de NkRefSerialize
+(main.cpp:1043) : board, imgs, view, darkTheme, showGrid. Pour chacun, grep -n de ses
+écritures dans main.cpp, puis comparaison avec la liste grep -n "boardDirty = true".
+showGrid est écrit en 1455, 1572, 1587 et 1702, et aucune de ces lignes n'a d'étoile.
+La même méthode montre deux autres oublis du même genre : le thème (darkTheme,
+main.cpp:1583, 1713, 1719, 1872) et la vue (view.center, view.zoom : main.cpp:1230,
+1377, 1510, 1618, 1803).
+
+Ce que l'étoile change au branchement :
+Touch s'appelle là où l'étoile s'allume déjà : juste à côté de chaque boardDirty = true
+(773, 815, 852, 885, 1360, 1431, 1434, 1459, 1539, 1615, 1649, 1653, 1660, 1662, 1664, 1799,
+1883, 1885, 1887). Pour un geste à la souris, c'est en 1360, au relâchement, et non à chaque
+mouvement (1385, 1401, 1416, 1382), sinon on sauve à chaque pixel. L'étoile sert donc de carte,
+mais elle ne voit pas tout : la grille (1455, 1572, 1587, 1702), le thème (1567, 1583, 1713,
+1719, 1872), la vue (zoom et déplacement : 1230, 1377, 1510, 1523, 1525, 1618, 1803), le
+déplacement par l'agent (1536 : moveSelectionByPixels n'allume rien) et l'ouverture (1128 à 1141,
+où boardDirty repasse à false). Brancher Touch seulement sur l'étoile laisse passer ces
+changements : il faut l'ajouter à chacune de ces lignes.

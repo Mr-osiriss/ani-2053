@@ -1,0 +1,155 @@
+commit : e3c43da7
+
+$ git log -1 --format=%h
+e3c43da7
+
+$ cd Applications/NkRef/src/NkRef
+
+Les appels :
+
+$ grep -nE "(AddItem|MoveSelected|MirrorSelected|RemoveSelected|RaiseActive|Pack|BeginStroke|AppendStrokePoint|UndoStroke|ClearStrokes)\(" NkRefBoard.h
+65:			uint32 AddItem(const NkVec2f &worldPos, uint32 texW, uint32 texH, const NkString &sourcePath) {
+172:			void MoveSelected(const NkVec2f &worldDelta) {
+181:			void MirrorSelected(bool axisX) {
+195:			void RemoveSelected(NkVector<int32> &removed) {
+208:			int32 RaiseActive(bool up) {
+228:			void Pack(float32 gap) {
+331:			void BeginStroke(nkentseu::uint8 r, nkentseu::uint8 g, nkentseu::uint8 b, float32 widthWorld,
+345:			void AppendStrokePoint(const NkVec2f &worldPoint, float32 minDist) {
+358:			void UndoStroke() {
+363:			void ClearStrokes() {
+
+$ grep -nE "(AddItem|MoveSelected|MirrorSelected|RemoveSelected|RaiseActive|Pack|BeginStroke|AppendStrokePoint|UndoStroke|ClearStrokes)\(" main.cpp
+770:		board.AddItem(world, w, h, NkString(path));
+812:		board.AddItem(world, clip.width, clip.height, NkString());
+839:		board.MoveSelected({dx / view.zoom, dy / view.zoom});
+844:		board.RemoveSelected(removed);
+877:		const int32 other = board.RaiseActive(up);
+1287:					board.BeginStroke(penR, penG, penB, penWidthPx / view.zoom, w);
+1382:						board.AppendStrokePoint(view.PixelToWorld({px, py}, vp), 2.0f / view.zoom);
+1430:					board.MirrorSelected(true);
+1433:					board.MirrorSelected(false);
+1458:					board.Pack(16.0f);
+1538:			board.Pack(16.0f);
+1614:					board.Pack(16.0f);
+1648:					board.UndoStroke();
+1652:					board.ClearStrokes();
+1798:					board.Pack(16.0f);
+
+$ grep -nE "it\.scale|it\.rotationDeg|it\.opacity|mirrorX|mirrorY" main.cpp
+1304:								grabScale = it.scale;
+1317:								grabRotDeg = it.rotationDeg;
+1401:							it.scale = s;
+1416:							it.rotationDeg = rot;
+1659:					if (nkgui::SliderFloat(gui, "Opacite", it.opacity, 0.05f, 1.0f))
+1661:					if (nkgui::Checkbox(gui, "Miroir X (X)", it.mirrorX))
+1663:					if (nkgui::Checkbox(gui, "Miroir Y (Y)", it.mirrorY))
+1882:					if (nkgui::SliderFloat(gui, "Opacite", it.opacity, 0.05f, 1.0f))
+1884:					if (nkgui::Checkbox(gui, "Miroir X (X)", it.mirrorX))
+1886:					if (nkgui::Checkbox(gui, "Miroir Y (Y)", it.mirrorY))
+2005:			sp.SetRotation(math::NkAngle(it.rotationDeg)); // NkAngle : l'unite est dans le type
+2006:			sp.SetScale({it.scale * view.zoom, it.scale * view.zoom});
+2007:			sp.SetFlipX(it.mirrorX);
+2008:			sp.SetFlipY(it.mirrorY);
+2010:			sp.SetColor(NkColor2D{255, 255, 255, (uint8)(it.opacity * 255.0f + 0.5f)});
+
+$ grep -nE "moveSelectionByPixels|removeSelected\(\)|reorderActive\(|addImageFromFile\(|pasteClipboard\(|openBoardFrom\(" main.cpp
+838:	auto moveSelectionByPixels = [&](float32 dx, float32 dy) {
+1180:			openBoardFrom(res.path);
+1227:					reorderActive(mw->GetDeltaY() > 0.0);
+1385:						moveSelectionByPixels(dx, dy);
+1428:					removeSelected();
+1436:					reorderActive(true);
+1438:					reorderActive(false);
+1440:					pasteClipboard(view.PixelToWorld(mousePix, vp));
+1486:						plancheOuverte = openBoardFrom(df->data.paths[i]);
+1500:					addImageFromFile(df->data.paths[i].CStr(), {base.x + off, base.y + off});
+1528:				addImageFromFile(agent.drops[i].path,
+1536:			moveSelectionByPixels(agent.moveDx, agent.moveDy);
+1553:			openBoardFrom(NkString(agent.openPath)); // même chemin que Ctrl+O
+1666:						removeSelected();
+1785:					pasteClipboard(view.PixelToWorld(ctxMenuPix, vp));
+1847:							if (!openBoardFrom(choisi)) {
+1889:						reorderActive(true);
+1891:						reorderActive(false);
+1893:						removeSelected();
+
+Ce que le fichier garde :
+
+$ grep -n "NkRefSerialize(" main.cpp
+1043:		nkref::NkRefSerialize(out, board, imgs.Data(), view, darkTheme, showGrid);
+
+$ grep -nE "PutF32\(out, view|PutU8\(out, (darkTheme|showGrid)" NkRefFile.h
+105:		PutF32(out, view.center.x);
+106:		PutF32(out, view.center.y);
+107:		PutF32(out, view.zoom);
+108:		PutU8(out, darkTheme ? 1 : 0);
+112:		PutU8(out, showGrid ? 0 : 1);
+
+$ grep -nE "darkTheme|showGrid" main.cpp
+625:	bool darkTheme = true;
+626:	bool showGrid = true; // grille (et axes) du canevas — persistée dans le .nkref
+628:	ApplyGuiTheme(gui, darkTheme);
+1043:		nkref::NkRefSerialize(out, board, imgs.Data(), view, darkTheme, showGrid);
+1088:		bool loadedDark = darkTheme;
+1089:		bool loadedGrid = showGrid;
+1134:		showGrid = loadedGrid;
+1135:		if (loadedDark != darkTheme) {
+1136:			darkTheme = loadedDark;
+1137:			th = darkTheme ? MakeDarkColors() : MakeLightColors();
+1138:			ApplyGuiTheme(gui, darkTheme);
+1455:					showGrid = !showGrid; // grille (aussi dans panneau/Réglages)
+1567:			darkTheme = agent.themeDark; // même chemin que la case du panneau
+1568:			th = darkTheme ? MakeDarkColors() : MakeLightColors();
+1569:			ApplyGuiTheme(gui, darkTheme);
+1572:			showGrid = agent.gridShow; // même état que la case / touche G
+1583:				if (nkgui::Checkbox(gui, "Theme sombre", darkTheme)) {
+1584:					th = darkTheme ? MakeDarkColors() : MakeLightColors();
+1585:					ApplyGuiTheme(gui, darkTheme);
+1587:				nkgui::Checkbox(gui, "Afficher la grille (G)", showGrid);
+1702:					nkgui::Checkbox(gui, "Afficher la grille (G)", showGrid);
+1712:					if (nkgui::Button(gui, darkTheme ? "[ Sombre - GitHub Dark Pro ]" : "Sombre - GitHub Dark Pro")) {
+1713:						darkTheme = true;
+1718:					if (nkgui::Button(gui, !darkTheme ? "[ Clair ]" : "Clair")) {
+1719:						darkTheme = false;
+1728:					nkgui::Text(gui, darkTheme ? "Fond #0D1117 - surfaces #161B22" : "Fond clair #F0F2F4");
+1729:					nkgui::Text(gui, darkTheme ? "Accent #58A6FF - actif #F79A28" : "Accent orange #E17A08");
+1872:					if (nkgui::Checkbox(gui, "Theme sombre", darkTheme)) {
+1873:						th = darkTheme ? MakeDarkColors() : MakeLightColors();
+1874:						ApplyGuiTheme(gui, darkTheme);
+1949:		if (showGrid) {
+
+$ grep -nE "view = |view\.(Reset|PanByPixels|ZoomAtPixel)\(" main.cpp
+1133:		view = loadedView;
+1184:		view.Reset();
+1230:					view.ZoomAtPixel(factor, {wx, wy}, vp);
+1377:						view.PanByPixels(dx, dy);
+1510:			view.Reset();
+1523:			view.PanByPixels(agent.panDx, agent.panDy);
+1525:			view.ZoomAtPixel(agent.zoomFactor, {agent.zoomPx, agent.zoomPy}, vp);
+1618:					view.Reset();
+1803:					view.Reset();
+
+L'étoile :
+
+$ grep -n "boardDirty = true" main.cpp
+773:		boardDirty = true;
+815:		boardDirty = true;
+852:			boardDirty = true;
+885:			boardDirty = true;
+1360:					boardDirty = true;
+1431:					boardDirty = true;
+1434:					boardDirty = true;
+1459:					boardDirty = true;
+1539:			boardDirty = true;
+1615:					boardDirty = true;
+1649:					boardDirty = true;
+1653:					boardDirty = true;
+1660:						boardDirty = true;
+1662:						boardDirty = true;
+1664:						boardDirty = true;
+1799:					boardDirty = true;
+1883:						boardDirty = true;
+1885:						boardDirty = true;
+1887:						boardDirty = true;
+
