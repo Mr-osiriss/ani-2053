@@ -1,0 +1,17 @@
+Le signe que j'ai changé :
+Dans copie/NkRef/NkRefView.h, ligne 62, dans ZoomAtPixel : le moins de
+"center.x = anchor.x - (pixel.x - viewport.x * 0.5f) / zoom;" devient un plus. Après le zoom, le
+centre est replacé du mauvais côté de l'ancre sur l'axe x, donc le point du monde qui était sous
+le curseur ne retombe plus sur le même pixel. Construit avec -Icopie avant les autres chemins
+d'inclusion (moteur Nkentseu au commit 554d360, g++ 13.3, C++17, aucune fenêtre).
+
+Le test qui est tombé :
+point_fixe. Il mesure PixelToWorld(p) avant et après ZoomAtPixel(f, p, vp) pour des pixels loin
+du centre du viewport : avec le plus, le point du monde se décale de 2 * (p.x - 400) / zoom sur x,
+bien au-delà de 0,001. C'est exactement la propriété que ce signe garantit.
+
+Un test qui n'a rien vu :
+aller_retour. Il n'appelle que PixelToWorld et WorldToPixel, qui ne sont pas touchées : elles
+restent inverses l'une de l'autre, quel que soit le centre. bornes et grille ne lisent que le zoom,
+qui est calculé avant la ligne cassée, et origine se termine par Reset(), qui efface le mauvais
+centre. Aucun des quatre ne regarde où ZoomAtPixel replace le centre.
