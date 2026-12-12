@@ -1,0 +1,32 @@
+Recherche :
+Commande, lancée à la racine du kit Canvas du 22 octobre 2026 :
+    grep -rn NkOpenGLRenderer2D include/
+(grep -rl NkOpenGLRenderer2D include/ | wc -l donne le nombre de fichiers.)
+Résultat : 5 fichiers, 13 lignes.
+- include/NKCanvas/Backend/OpenGL/NkOpenGLRenderer2D.h (4 lignes : 3, 13, 15, 17),
+  le dorsal lui-même, dans son propre dossier ;
+- 4 fichiers hors de ce dossier, relevés ci-dessous.
+
+Hors de son dossier :
+- include/NKCanvas/Renderer/Core/NkIRenderer2D.h:15 : commentaire. L'en-tête de l'interface
+  liste où vivent les implémentations (Backends/OpenGL/NkOpenGLRenderer2D).
+- include/NKCanvas/Renderer/Core/NkRenderer2D.h:19 : commentaire. Schéma de la hiérarchie de
+  la façade, qui cite les cinq dorsaux concrets.
+- include/NKCanvas/Renderer/Resources/NkTextureBackend.h:22 : commentaire. Exemple
+  d'enregistrement des fonctions de texture ; lignes 24 à 28 aussi en commentaire
+  (&NkOpenGLRenderer2D::CreateGLTexture ... ::SetGLTextureWrap).
+- include/NKGui/Core/NkGuiDrawListRaster.h:35 : commentaire. Il cite
+  NkOpenGLRenderer2D::SetBlendMode pour dire que ses facteurs de mélange copient ceux du
+  dorsal OpenGL.
+Aucune de ces lignes n'est du code : aucun #include, aucun new, aucun appel.
+
+Conclusion :
+NkRenderer2DFactory.h ne nomme aucun dorsal. Il n'inclut que NkIRenderer2D.h et
+NkCGXDetect.h, et n'expose que des types abstraits : Create (ligne 36) rend un
+NkIRenderer2D*, Destroy (ligne 41) le libère, IsApiSupported prend un NkGraphicsApi.
+Le choix de NkOpenGLRenderer2D se fait donc dans son .cpp, hors des en-têtes publics.
+Hors du dossier du dorsal, le nom n'apparaît que dans des commentaires : aucun en-tête
+ne dépend de la classe concrète, et l'appelant qui passe par la fabrique ne la connaît
+pas. La fabrique fait son travail : le choix ne s'est pas répandu dans le code.
+Seul bémol : ces commentaires (liste des dorsaux, exemple de texture, facteurs de
+mélange) devront être tenus à jour si le dorsal OpenGL change de nom ou de méthodes.
