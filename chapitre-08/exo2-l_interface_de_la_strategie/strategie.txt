@@ -1,0 +1,63 @@
+Virtuelles pures :
+30 méthodes virtuelles pures dans la classe NkIRenderer2D, et 15 virtuelles avec un corps
+(sans compter le destructeur virtuel « = default », ni pur ni redéfini par les dorsaux).
+Fichier : NKCanvas/Renderer/Core/NkIRenderer2D.h, kit Canvas du 22 octobre 2026.
+Méthode : la classe va de la ligne 46 à la ligne 286. Le fichier n'a aucun #if : une seule
+version de la classe. J'ai lu chaque déclaration « virtual » de ce bloc et classé chacune
+selon qu'elle finit par « = 0; » ou ouvre un corps « { ».
+Pures (30) : Initialize, Shutdown, IsValid, Begin, End, IsInFrame, Flush, Clear, SetView,
+GetView, GetDefaultView, SetViewport, GetViewport, SetBlendMode, GetBlendMode,
+Draw(NkSprite), Draw(NkText), DrawPoint, DrawLine, DrawRect, DrawFilledRect, DrawCircle,
+DrawFilledCircle, DrawTriangle, DrawFilledTriangle, DrawVertices, GetStats, ResetStats,
+MapPixelToCoords, MapCoordsToPixel.
+Avec corps (15) : ResetView, IsViewCustom, SetResizePolicy, GetResizePolicy, GetDesignSize,
+OnResize, SetClip, PopClip, ResetClip, HasClip, GetClip, Draw(NkIDrawable2D),
+DrawRectOutline, DrawCircleOutline, DrawTexturedRect.
+Seconde vérification : grep « = 0; » sur tout le fichier donne 32 lignes. Deux ne comptent
+pas : la ligne 40 (Draw de NkIDrawable2D, une autre classe, avant la ligne 46) et la ligne 253
+(« for (int i = 0; ... »). 32 - 2 = 30. Par ailleurs, grep « virtual » entre les lignes 46
+et 286 donne 46 déclarations : 1 destructeur + 30 pures + 15 avec corps = 46. Les deux
+comptes concordent.
+
+Dorsaux :
+6 dorsaux de rendu 2D, comptés sur les fichiers *Renderer2D.h de NKCanvas/Backend/ :
+- NkSoftwareRenderer2D (Backend/Software/NkSoftwareRenderer2D.h)
+- NkOpenGLRenderer2D (Backend/OpenGL/NkOpenGLRenderer2D.h)
+- NkVulkanRenderer2D (Backend/Vulkan/NkVulkanRenderer2D.h)
+- NkDX11Renderer2D (Backend/DirectX/NkDX11Renderer2D.h)
+- NkDX12Renderer2D (Backend/DirectX/NkDX12Renderer2D.h)
+- NkMetalRenderer2D (Backend/Metal/NkMetalRenderer2D.h)
+Le commentaire en tête de NkIRenderer2D.h n'en cite que 5 (il oublie Metal) et parle d'un
+dossier « Backends/ » : il date. Les autres fichiers de Backend/ (contextes graphiques et de
+calcul, NkSWPixel.h, NkRenderer2DVkSpv.inl, NkVulkanShaderCompiler.h) n'héritent ni de
+NkIRenderer2D ni de NkBatchRenderer2D : ce ne sont pas des dorsaux de rendu 2D.
+
+Ce que chacun écrit :
+Aucun dorsal n'hérite directement de NkIRenderer2D. Tous héritent de NkBatchRenderer2D
+(Renderer/Batch/NkBatchRenderer2D.h), qui hérite de NkIRenderer2D. Elle redéfinit 37
+méthodes, dont 26 des 30 pures ; il reste 4 pures (Initialize, Shutdown, IsValid, Clear) et
+elle en ajoute 2 (SubmitBatches, UploadProjection), plus 3 virtuelles à corps vide
+(BeginBackend, EndBackend, ApplyScissor).
+Compte des méthodes marquées override dans chaque en-tête, destructeur non compté :
+- NkSoftwareRenderer2D : NkBatchRenderer2D, 9 (les 6 obligatoires, BeginBackend,
+  EndBackend, Draw(NkSprite))
+- NkOpenGLRenderer2D : NkBatchRenderer2D, 9 (les 6, BeginBackend, EndBackend, ApplyScissor)
+- NkVulkanRenderer2D : NkBatchRenderer2D, 8 (les 6, BeginBackend, EndBackend), version
+  #if NKENTSEU_HAS_VULKAN_HEADERS ; la version #else (bouchon) n'en écrit que 6
+- NkDX11Renderer2D : NkBatchRenderer2D, 8 (les 6, BeginBackend, EndBackend)
+- NkDX12Renderer2D : NkBatchRenderer2D, 8 (les 6, BeginBackend, EndBackend)
+- NkMetalRenderer2D : NkBatchRenderer2D, 9 (les 6, BeginBackend, EndBackend, ApplyScissor)
+Avec le destructeur, chaque compte prend 1 de plus (9, 10, 10, 9, 9, 10).
+Aucun en-tête de dorsal ne contient le mot « virtual » : rien n'est redéfini sans override.
+
+Le coût :
+L'interface impose 30 pures, mais aucun dorsal ne les écrit : NkBatchRenderer2D en absorbe 26
+une fois pour toutes. Un dorsal de plus coûte au minimum 6 méthodes (4 pures restantes de
+NkIRenderer2D + 2 pures de NkBatchRenderer2D) : le bouchon Vulkan, qui compile avec ces 6
+seules, le prouve. En pratique les 6 dorsaux réels en écrivent 8 à 9 (8,5 en moyenne,
+51 redéfinitions pour 6 dorsaux) : il faut aussi BeginBackend et EndBackend pour ouvrir et
+fermer la frame du dorsal, et ApplyScissor pour que le clip fonctionne (sans lui, le défaut
+vide rend tout). Un dorsal de plus coûte donc environ 9 méthodes, pas 30. Celui qui
+hériterait directement de NkIRenderer2D paierait les 30 pures, et devrait en plus
+redéfinir les virtuelles à corps vides (clip, politique de redimensionnement, OnResize)
+pour ne pas les laisser mortes en silence.
