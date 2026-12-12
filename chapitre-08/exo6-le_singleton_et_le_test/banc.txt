@@ -1,0 +1,49 @@
+Tester la version directe :
+SauterDirect(perso) lit NkInput.IsKeyDown(NkKey::NK_SPACE). Cas à tester : au sol et Espace
+enfoncée -> saute (vitesseY = 8, auSol = false) ; au sol et Espace relâchée -> ne saute pas ;
+en l'air et Espace enfoncée -> ne saute pas (pas de double saut) ; en l'air et Espace relâchée
+-> rien ne change. Le personnage se prépare à la main ; la touche, non. NkInput est une variable
+globale inline et IsKeyDown n'est pas virtuelle : on ne peut pas lui passer un faux clavier.
+Il faudrait piloter le vrai : initialiser NKWindow et le système d'événements (NkInitialise),
+ouvrir une fenêtre, fabriquer un NkKeyPressEvent pour NK_SPACE et le faire entrer dans NkEvents()
+(Enqueue_Public ou DispatchEvent, puis PollEvents) pour que l'état lu par NkInput le retienne,
+appeler SauterDirect, puis envoyer un NkKeyReleaseEvent avant le cas suivant, sinon la touche
+reste enfoncée pour lui. Ce que cela coûte : une fenêtre et la plateforme pour tester une
+condition de deux booléens, des cas lents qui dépendent de leur ordre (l'état est partagé par
+tout le programme), un banc qui ne tourne plus sans écran ni en intégration continue, et un test
+qui échoue pour une raison d'événements alors que la règle est juste. Sans cela, il reste un
+humain qui appuie sur Espace devant la fenêtre.
+
+La version testable :
+La règle est sortie dans DoitSauter(bool auSol, bool espaceEnfoncee), qui rend
+auSol && espaceEnfoncee, et Sauter(Personnage &perso, bool espaceEnfoncee) applique l'impulsion
+si DoitSauter le dit. Ce qui a changé : la lecture du clavier ne se fait plus dans la fonction,
+elle reçoit l'état de la touche en paramètre. La règle est la même (au sol et Espace ->
+vitesseY = 8 et auSol = false), mais Sauter ne lit plus NkInput : c'est l'appelant, dans la
+boucle de jeu, qui écrit Sauter(perso, NkInput.IsKeyDown(NkKey::NK_SPACE)). Le singleton reste
+à un seul endroit, au bord du programme, et les quatre cas se testent avec true et false, sans
+fenêtre.
+
+Le banc :
+banc.cpp est une NkCanvasApp ; OnCommandLine fait tourner les quatre cas sur Sauter et DoitSauter,
+essaie SauterDirect au même endroit, écrit chaque résultat dans banc_resultats.txt et rend le
+nombre d'échecs, ce qui arrête le programme avant toute fenêtre. Construit avec clang 18.1.8
+(llvm-mingw 20240619 ucrt) et le kit Canvas du 22 octobre 2026, en Debug (-O0 -g -D_DEBUG) et en
+Release (-O2 -DNDEBUG), chaque exécutable lancé seul.
+Debug :
+[A REMPLACER : contenu de D:\banc-build\Debug\banc_resultats.txt]
+code de sortie : [A REMPLACER]
+Release :
+[A REMPLACER : contenu de D:\banc-build\Release\banc_resultats.txt]
+code de sortie : [A REMPLACER]
+
+Sans fenêtre :
+[A VERIFIER avec la ligne « direct : » ci-dessus] La version directe a rendu false : au sol, avec
+Espace voulue enfoncée, le personnage ne saute pas, en Debug comme en Release. OnCommandLine est
+appelé avant toute fenêtre : le point d'entrée a initialisé le système d'événements, mais aucune
+fenêtre n'existe pour recevoir le clavier et aucun événement n'a été pompé, donc l'état que lit
+NkInput n'a jamais vu de touche et IsKeyDown rend sa valeur par défaut, false. Même en tenant
+Espace au lancement, rien ne change : la touche ne va qu'à une fenêtre qui a le focus. Le cas
+« au sol, Espace enfoncée » est donc impossible à obtenir ici : la version directe ne se teste
+pas dans le banc, elle y rend seulement « ne saute pas », que la règle soit juste ou fausse.
+[FACULTATIF : avec --fenetre, recopier la ligne « fenetre : » ajoutée à banc_resultats.txt]
