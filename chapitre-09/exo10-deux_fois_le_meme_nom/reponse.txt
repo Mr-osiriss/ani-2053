@@ -1,0 +1,44 @@
+Depot du moteur : github.com/Rihen-Universe/Nkentseu, commit 49a3f71 (identique au commit
+554d360 pour NKCollision, NKECS et NKPhysics). Les deux NkWorld sont de vraies definitions
+(class NkWorld { ... }), dans deux modules et deux espaces de noms differents :
+nkentseu::collision::NkWorld et nkentseu::ecs::NkWorld. Ce n'est pas une copie par plateforme :
+les deux classes n'ont aucun membre en commun.
+
+Le premier merite-t-il le nom :
+Non. collision::NkWorld (NkCollisionWorld.h, ligne 46) ne contient que des corps de collision
+(NkBody : une forme, un calque, un masque) : AddBody, RemoveBody, SetShape, Step qui calcule
+les paires en contact, EnterEvents/StayEvents, Raycast, Overlap, SweepBody. C'est un monde de
+detection, pas « le » monde : il ne connait ni entites ni composants, et NKPhysics le garde
+en interne comme simple outil (collision::NkWorld mCollision dans NkPhysicsWorld.h). Son
+propre fichier l'appelle deja NkCollisionWorld ; c'est le nom juste.
+
+Le second merite-t-il le nom :
+Oui. ecs::NkWorld (NkWorld.h, ligne 168) est la facade du systeme ECS : il cree et detruit les
+entites (CreateEntity, Create, CreateBatch, Destroy, DestroyDeferred), range les composants
+par archetypes, execute les requetes, porte le bus d'evenements et le tampon de commandes.
+C'est le conteneur de tout ce qui existe dans une scene ; « monde » est le mot attendu, et
+le reste du moteur (systemes, hierarchie, serialisation, sondes, editeur) l'emploie ainsi.
+
+Le renommage le moins cher :
+Compte fait avec git grep -cw NkWorld (mot entier) puis lecture de chaque fichier :
+38 fichiers, 301 lignes citent NkWorld.
+- collision::NkWorld : 10 fichiers, 62 lignes (8 fichiers de code pour 54 lignes :
+  NkCollisionWorld.h 3, NkCollisionWorld.cpp 19, NKCollision.h 1, NkColRay2D.h 1,
+  test_collision.cpp 21, NkPhysicsWorld.h 2, test_relief.cpp 4, test_rigides2d.cpp 3 ;
+  plus 2 ROADMAP.md pour 8 lignes : NKCollision 5, NKPhysics 3).
+- ecs::NkWorld : 28 fichiers, 239 lignes (NkWorld.h 63, NkWorld.cpp 18, NkSystem.h 15,
+  NkEntitySerialization.h 15, readme.md 14, NkHierarchy.h 11, NkCommandBuffer.h 10,
+  NkEauEcsProbe 10, ROADMAP.md 10, etc.).
+On renomme donc collision::NkWorld en NkCollisionWorld, le nom deja porte par ses fichiers :
+62 lignes dans 10 fichiers (54 dans le code), contre 239 lignes dans 28 fichiers pour l'autre.
+C'est aussi le moins bon des deux noms, mais c'est le compte qui decide.
+
+Ce que coute le doublon (ambiguite.cpp) : avec using namespace collision et using namespace
+ecs, la ligne NkWorld w; ne compile plus. Message de g++ 13 :
+  error: reference to 'NkWorld' is ambiguous
+  note: candidates are: 'class ecs::NkWorld'
+  note:                 'class collision::NkWorld'
+La correction qualifie le nom : collision::NkWorld physique; et ecs::NkWorld scene;.
+Sortie du programme corrige :
+  collision::NkWorld (corps et paires en contact) : corps 1
+  ecs::NkWorld (entites et composants) : entite 1
