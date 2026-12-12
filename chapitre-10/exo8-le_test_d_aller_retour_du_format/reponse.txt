@@ -1,0 +1,31 @@
+Moteur : Nkentseu, commit 554d360. Planche testée : deux images (octets source inventés de 8
+et 9 octets, échelle, rotation, opacité et miroirs différents), un trait de crayon de trois
+points, une vue centrée en (250, -130) au zoom 1,75, thème sombre, grille cachée.
+
+La ligne que j'ai changée :
+Dans copie/NkRef/NkRefFile.h, ligne 118 de NkRefSerialize, la position x de chaque image :
+    PutF32(out, it.pos.x);
+devenue
+    PutF32(out, it.pos.x + 1.0f);
+Le test est reconstruit avec -Icopie placé avant les autres chemins d'inclusion.
+
+Ce que le test a vu :
+octets : 157, relu : OUI, identiques : NON. La taille ne change pas et la relecture réussit :
+le fichier reste un NKRF valide. Mais la première écriture porte x + 1 ; relu, ce x + 1
+devient le nouveau x, et la seconde écriture porte x + 2. Les 4 octets de pos.x de chaque
+image diffèrent entre les deux écritures, donc la comparaison octet par octet tombe. Le test
+attrape toute écriture qui ne se conserve pas d'un tour à l'autre.
+
+Ce que le test ne voit pas :
+Il compare l'écriture à la réécriture, jamais la planche relue à la planche d'origine.
+Une erreur qui donne deux fois le même résultat passe donc. Exemple essayé : dans une seconde
+copie, la même ligne 118 devient
+    PutF32(out, it.pos.y);
+Résultat : octets : 157, relu : OUI, identiques : OUI. Pourtant l'image a, posée en
+(-120.5, 40.25), se relit en (40.25, 40.25) : son x est perdu dès la première écriture, et
+la réécriture recopie la même erreur à l'identique. Une erreur symétrique (le même champ
+échangé à l'écriture et à la lecture) passe de la même façon.
+Il ne voit pas non plus les champs que le format n'écrit pas : selected, id, sourcePath et
+active ne sont jamais sérialisés. Modifier ou oublier selected ne change aucun octet ; la
+planche relue a toutes ses images désélectionnées et des id à 0, sans que le test tombe.
+Pour voir ces erreurs, il faudrait comparer champ par champ la planche relue à l'originale.
