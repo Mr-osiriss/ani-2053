@@ -1,0 +1,3 @@
+commit : e3c43da
+La commande : git ls-files -z '*.h' '*.cpp' | xargs -0 grep -Pzoh 'override\s*{\s*}' | grep -zc .
+Le nombre trouvé : 64

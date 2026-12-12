@@ -1,0 +1,22 @@
+Kernel/Runtime/NKRHI/src/NKRHI/DirectX11/NkDirectX11CommandBuffer.h:93 NkDirectX11CommandBuffer::CopyBufferToTexture SUSPECTE MUETTE
+Kernel/Runtime/NKRHI/src/NKRHI/DirectX11/NkDirectX11CommandBuffer.h:69 NkDirectX11CommandBuffer::UpdateBuffer SUSPECTE COMMENTEE
+Kernel/Runtime/NKRHI/src/NKRHI/DirectX11/NkDirectX11CommandBuffer.h:106 NkDirectX11CommandBuffer::Barrier JUSTIFIEE COMMENTEE
+Kernel/Runtime/NKAudio/src/NKAudio/NkAudioEffects.h:397 DistortionEffect::Reset JUSTIFIEE MUETTE
+Kernel/Runtime/NKCamera/src/NKCamera/Backend/NkNoopCameraBackend.h:12 NkNoopCameraBackend::Shutdown JUSTIFIEE COMMENTEE
+
+La plus suspecte : NkDirectX11CommandBuffer::CopyBufferToTexture. NkICommandBuffer (ligne 220)
+promet de copier le contenu d'un tampon dans une texture : c'est le chemin d'envoi des pixels
+vers le GPU. Les dorsaux DirectX12, OpenGL, Vulkan et Software l'implementent ; celui de
+DirectX11 ne fait rien et ne le dit pas, alors que ses voisines vides UpdateBuffer et Barrier
+portent un commentaire. Sous DirectX11, la texture reste vide sans erreur ni message.
+
+Ce que j'ai lu pour trancher : NkDirectX11CommandBuffer.h en entier (vraie classe, compilee sous
+NK_RHI_DX11_ENABLED) ; NkICommandBuffer.h (UpdateBuffer l.131, CopyBufferToTexture l.220, Barrier
+l.235) ; les CopyBufferToTexture de NkDirectX12CommandBuffer.cpp, NkOpenglCommandBuffer.h,
+NkVulkanCommandBuffer.cpp et NkSoftwareCommandBuffer.cpp ; NkAudio.h (IAudioEffect::Reset,
+l.457 : remettre a zero les buffers de delai) et NkAudioEffects.h/.cpp (DistortionEffect n'a que
+mType, mDrive, mOutput, aucun etat a remettre a zero) ; NkNoopCameraBackend.h (commentaire l.2 :
+bouchon headless pour serveurs, tests, plateformes non supportees). Je n'ai pas retenu les
+classes de secours : NkVulkanDevice.h (branche #else, compilee sans Vulkan) et NkCocoaGamepad.h
+(bouchon compile sans NKENTSEU_GAMECONTROLLER_REEL), ni NkDistributingSink.h (exemple en
+commentaire, compte par la commande mais pas du vrai code).
