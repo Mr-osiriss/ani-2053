@@ -1,0 +1,46 @@
+commit : e3c43da7
+
+$ git log -1 --format=%h
+e3c43da7
+
+Les miroirs :
+
+$ grep -rn "GetFlipX" Kernel/
+Kernel/Runtime/NKCanvas/src/NKCanvas/Renderer/Batch/NkBatchRenderer2D.cpp:623:			if (sprite.GetFlipX()) {
+Kernel/Runtime/NKCanvas/src/NKCanvas/Renderer/Resources/NkSprite.h:82:				bool GetFlipX() const;
+Kernel/Runtime/NKCanvas/src/NKCanvas/Renderer/Resources/NkSprite.cpp:51:		bool NkSprite::GetFlipX() const {
+
+$ sed -n 623p Kernel/Runtime/NKCanvas/src/NKCanvas/Renderer/Batch/NkBatchRenderer2D.cpp
+			if (sprite.GetFlipX()) {
+
+Membre 1 :
+
+$ grep -rn "\.id\b" Applications/NkRef/src/NkRef/
+Applications/NkRef/src/NkRef/NkRefBoard.h:67:				it.id = mNextId++;
+Applications/NkRef/src/NkRef/NkRefBoard.h:73:				return it.id;
+
+$ grep -rn "AddItem(" Applications/ Kernel/
+Applications/NkRef/src/NkRef/NkRefBoard.h:65:			uint32 AddItem(const NkVec2f &worldPos, uint32 texW, uint32 texH, const NkString &sourcePath) {
+Applications/NkRef/src/NkRef/main.cpp:770:		board.AddItem(world, w, h, NkString(path));
+Applications/NkRef/src/NkRef/main.cpp:812:		board.AddItem(world, clip.width, clip.height, NkString());
+Kernel/Foundation/NKCore/src/NKCore/Assert/NkDebugBreak.h:303:		void AddItem(int value) {
+Kernel/Runtime/NKEvent/src/NKEvent/NkTransferEvent.h:936:			mTransferList->AddItem(tracker.CreateWidget());
+
+Membre 2 :
+
+$ grep -rn "sourcePath" Applications/NkRef/src/NkRef/
+Applications/NkRef/src/NkRef/NkRefBoard.h:44:			NkString sourcePath; ///< vide = collée du presse-papiers (Étape 2 : octets embarqués)
+Applications/NkRef/src/NkRef/NkRefBoard.h:65:			uint32 AddItem(const NkVec2f &worldPos, uint32 texW, uint32 texH, const NkString &sourcePath) {
+Applications/NkRef/src/NkRef/NkRefBoard.h:71:				it.sourcePath = sourcePath;
+
+Membre 3 :
+
+$ grep -rn "mOutlineThickness" Kernel/Runtime/NKCanvas/src/NKCanvas/Renderer/Resources/
+Kernel/Runtime/NKCanvas/src/NKCanvas/Renderer/Resources/NkSprite.h:154:					mOutlineThickness = t;
+Kernel/Runtime/NKCanvas/src/NKCanvas/Renderer/Resources/NkSprite.h:166:					return mOutlineThickness;
+Kernel/Runtime/NKCanvas/src/NKCanvas/Renderer/Resources/NkSprite.h:203:				float32 mOutlineThickness = 0.f;
+
+$ grep -rn "GetOutlineThickness" Kernel/ Applications/
+Kernel/Runtime/NKCanvas/src/NKCanvas/Renderer/Shapes/NkShape.h:66:				float32 GetOutlineThickness() const noexcept {
+Kernel/Runtime/NKCanvas/src/NKCanvas/Renderer/Resources/NkSprite.h:165:				float32 GetOutlineThickness() const {
+
