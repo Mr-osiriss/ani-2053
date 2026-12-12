@@ -1,0 +1,38 @@
+Ce que possède chaque fichier :
+- NkRefView.h (86 lignes) : la caméra 2D du canevas infini, struct NkRefView. Elle possède center
+  et zoom (bornés par kZoomMin = 0.02 et kZoomMax = 64), les conversions PixelToWorld et
+  WorldToPixel, PanByPixels, ZoomAtPixel (le point sous le curseur reste fixe), Reset et
+  GridSpacing (grille adaptative en puissances de 2). Le viewport est passé en paramètre, jamais
+  stocké.
+- NkRefBoard.h (371 lignes) : le modèle de la planche. NkRefItem (une image posée : position,
+  échelle uniforme, rotation en degrés, opacité, miroirs X/Y, taille native, sélection, chemin
+  source), NkRefStroke (un trait de crayon en coordonnées monde) et la classe NkRefBoard : items
+  (l'ordre du tableau est la profondeur), strokes, item actif, géométrie (HalfSize, WorldToLocal,
+  Contains, Corners), sélection (HitTest, Select, SelectInRect, MoveSelected, MirrorSelected,
+  RemoveSelected), ordre Z (RaiseActive), rangement (Pack) et traits (BeginStroke,
+  AppendStrokePoint, UndoStroke, ClearStrokes).
+- NkRefFile.h (224 lignes) : le format binaire .nkref (NKRF v1, little-endian, ordre d'écriture
+  fixe, images embarquées octet pour octet). Il possède NkRefFileImage, les aides d'écriture
+  (detail::PutBytes, PutU32, PutF32, PutU8) et de lecture (detail::Reader), NkRefSerialize
+  (vue + planche + images vers des octets) et NkRefDeserialize (octets vers NkRefLoadedItem,
+  traits, vue et grille).
+- main.cpp (2322 lignes) : la glue. Il possède la fenêtre et la boucle (nkmain), les événements
+  souris, clavier et glisser-déposer, le rendu des sprites, de la grille, des poignées et des
+  traits avec NKCanvas, le tableau de textures aligné sur les index de la planche, le panneau
+  NKGui, les dialogues Ouvrir/Enregistrer, les captures et les crochets d'agent NK_AGENT_*
+  lus par env::GetEnvVar.
+
+La part des fichiers purs :
+Les fichiers purs (ni fenêtre, ni rendu) sont NkRefView.h, NkRefBoard.h et NkRefFile.h : leurs
+seules inclusions sont NKMath, NKContainers et d'autres fichiers de NkRef. main.cpp inclut
+NKWindow et NKCanvas : il n'est pas pur.
+Calcul : (86 + 371 + 224) / 3003 = 681 / 3003 = 22,7 %. Les trois quarts du code (77,3 %, les
+2322 lignes de main.cpp) sont de la glue.
+
+Les deux fichiers que je garderais :
+NkRefBoard.h et NkRefView.h. Ce sont les deux feuilles du graphe : aucune flèche n'en part, ils
+ne dépendent que de NKMath et NKContainers, donc ils se testent sans fenêtre. Board possède ce
+que l'outil sait faire (les images, leur ordre, la sélection, les traits) et View possède la
+règle du canevas infini (zoom autour du curseur, conversions pixel/monde). NkRefFile.h dépend
+des deux et se réécrit à partir du modèle ; main.cpp, le plus long fichier, n'est que la glue
+qui les branche sur une fenêtre et un rendu : il se refait avec n'importe quel moteur.
