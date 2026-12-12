@@ -1,0 +1,31 @@
+fichier : NkRefView.h, lignes : 86, inclut : aucun fichier de NkRef
+fichier : NkRefBoard.h, lignes : 371, inclut : aucun fichier de NkRef
+fichier : NkRefFile.h, lignes : 224, inclut : NkRefBoard.h NkRefView.h
+fichier : main.cpp, lignes : 2322, inclut : NkRefView.h NkRefBoard.h NkRefFile.h
+commit : 554d360
+
+Flèches (fichiers de NkRef inclus, lus dans les lignes #include) :
+NkRefFile.h -> NkRefBoard.h
+NkRefFile.h -> NkRefView.h
+main.cpp -> NkRefView.h
+main.cpp -> NkRefBoard.h
+main.cpp -> NkRefFile.h
+NkRefView.h et NkRefBoard.h n'incluent aucun fichier de NkRef : aucune flèche ne part d'eux.
+
+En-têtes du moteur (notés, sans flèche) :
+NkRefView.h : NKMath/NKMath.h
+NkRefBoard.h : NKMath/NKMath.h NKContainers/Sequential/NkVector.h
+  NKContainers/String/NkString.h
+NkRefFile.h : NKContainers/Sequential/NkVector.h
+main.cpp : NKWindow/NKWindow.h NKWindow/NKMain.h NKWindow/Core/NkDialogs.h
+  NKEvent/NkEvent.h NKEvent/NkWindowEvent.h NKEvent/NkMouseEvent.h NKEvent/NkKeyboardEvent.h
+  NKEvent/NkDropEvent.h NKLogger/NkLog.h NKTime/NkTime.h NKTime/NkClock.h
+  NKCanvas/Renderer/Targets/NkRenderWindow.h NKCanvas/Core/NkContextDesc.h
+  NKCanvas/Core/NkGraphicsApi.h NKCanvas/Renderer/Resources/NkTexture.h
+  NKCanvas/Renderer/Resources/NkSprite.h NKCanvas/Renderer/Resources/NkFont.h
+  NKCanvas/UI/NkGuiCanvasBackend.h NKFileSystem/NkDirectory.h NKFileSystem/NkFile.h
+  NKImage/NKImage.h NKGui/NKGui.h NKMemory/NkUniquePtr.h NKMemory/NkUtils.h NKCore/NkTraits.h
+  NKCore/Text/NkSortie.h NKCore/Text/NkSnprintf.h NKPlatform/NkEnv.h
+  <windows.h> (système, sous #if defined(NKENTSEU_PLATFORM_WINDOWS))
+
+Mesures : wc -l sur Applications/NkRef/src/NkRef/ (total 3003 lignes), au commit ci-dessus.
