@@ -1,0 +1,44 @@
+commit : 9fa657a
+
+La commande des inclusions : git grep -n "include.*NkGraphDocument\.h"
+(8 lignes : 4 dans Kernel/Runtime/NKGraph, à savoir NkGraphGroup.h:16 et trois bancs de tests/, et 4 hors du dossier)
+
+Hors du dossier : 4
+Dont du code : 4
+(aucune des 4 lignes n'est un commentaire ni une page .md : ce sont de vrais #include)
+Ceux qui l'emploient : 3
+
+Fichier par fichier :
+- Kernel/Runtime/NKRenderer/src/NKRenderer/Materials/Graph/NkMatGraphTypes.h:48
+  Code, BIBLIOTHÈQUE (NKRenderer, les types de nœuds des matériaux). INCLUT SANS EMPLOYER : ni BuildPlan, ni NkEvalPlan. Il ne prend que trois noms de type de nœud : NK_NODE_GROUP_IN (ligne 1831), NK_NODE_GROUP_OUT (1832) et NK_NODE_INSTANCE (1834).
+- Applications/NKEditMeshHarness/src/main.cpp:42
+  Code, BANC (son en-tête : « harnais de NON-REGRESSION de NkEditMesh »). EMPLOIE : NkEvalPlan et 9 appels à BuildPlan. Il prend aussi NkGraphDocument, NkEvalStep, NkPlanError et NK_EVAL_NO_SOURCE.
+- Applications/NkMatGraphCheck/src/main.cpp:207
+  Code, BANC (son en-tête : « banc CONSOLE du graphe de materiaux »). EMPLOIE : NkEvalPlan et 3 appels à BuildPlan. Il prend aussi NkGraphDocument et NkPlanError.
+- Docs/exemples/Runtime/NKGraph/document_et_plan.cpp:7
+  Code (un .cpp compilé, pas une page), EXEMPLE DE DOCUMENTATION que je classe avec les BANCS : son en-tête dit qu'il est exécuté à chaque construction de la documentation et que sa sortie est comparée à document_et_plan.attendu. EMPLOIE : NkEvalPlan et 1 appel à BuildPlan. Il affiche le plan, il n'en calcule rien.
+
+La commande de la definition : git grep -n "NkGraphDocument::BuildPlan(" -- "*.h" "*.inl" "*.cpp"
+La definition : Kernel/Runtime/NKGraph/src/NKGraph/NkGraphDocument.inl:380
+(elle porte un corps entre accolades ; NkGraphDocument.h:203 n'est que la déclaration)
+
+Toutes les mentions : git grep -n -w BuildPlan
+(42 lignes ; -w écarte NkBuildPlaneData, une fonction de maillage sans rapport)
+- Kernel/Runtime/NKGraph/src/NKGraph/NkGraphDocument.h : déclaration (203), commentaires (97, 181, 197)
+- Kernel/Runtime/NKGraph/src/NKGraph/NkGraphDocument.inl : définition (380)
+- Kernel/Runtime/NKGraph/src/NKGraph/NkGraphGroup.inl : commentaire (115)
+- Kernel/Runtime/NKGraph/tests/mesure_groupes.cpp : BANC, 4 appels (115, 144, 161, 177), 4 textes affichés (116, 145, 162, 178)
+- Kernel/Runtime/NKGraph/tests/mesure_groupes.sortie.txt : sortie du banc, 4 lignes (27, 36, 41, 45)
+- Applications/NKEditMeshHarness/src/main.cpp : BANC, 9 appels (2159, 2210, 2241, 2253, 2263, 2285, 2333, 2334, 2398)
+- Applications/NkMatGraphCheck/src/main.cpp : BANC, 3 appels (6410, 6459, 6761), 2 commentaires (6436, 6759)
+- Docs/exemples/Runtime/NKGraph/document_et_plan.cpp : exemple vérifié, 1 appel (58)
+- Documentation, 9 lignes : Docs/reference/fr/NKGraph/NkGraphDocument.md (34, 83), Docs/traductions/en/NKGraph.json (20, 30, 112), et dans Kernel/Runtime/NKGraph : CATALOGUE_NOEUDS.md (191), ROADMAP.md (215), SPECIFICATION_VISUELLE.md (1189, 2361)
+
+Appels hors des bancs : 0
+(17 appels en tout : 16 dans trois bancs et 1 dans l'exemple vérifié de la documentation ; aucun dans une bibliothèque)
+
+Ce que disent les en-têtes : NkGraphDocument.h décrit le plan comme « la liste lineaire des etapes, dans l'ordre d'evaluation ». NkNodeGraph.h ne parle plus de ceux qui l'évaluent : il renvoie au manuel Docs/reference/fr/NKGraph/NkNodeGraph.md, qui dit (ligne 25) que « les effets ÉVALUENT un plan aplati à chaque image ». Aucun code trouvé ici ne le fait. Le compilateur de matériaux, lui, trie un seul graphe avec TopoSort (NkMatGraphCompile.h:980), sans passer par le plan.
+
+Limite : git grep ne lit pas les sous-modules. 22 d'entre eux (Engine/Noge, Kernel/Blueprint, Engine/NKEditorKit...) sont des dépôts séparés, non récupérés ; le verdict vaut pour le dépôt Nkentseu seul.
+
+Mon verdict : SANS_CONSOMMATEUR — BuildPlan est défini et vérifié, mais il a 0 appel hors des bancs, et la seule bibliothèque qui inclut l'en-tête hors du dossier, NKRenderer, n'en prend que trois noms de nœuds.

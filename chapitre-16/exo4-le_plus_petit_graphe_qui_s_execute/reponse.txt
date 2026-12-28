@@ -1,0 +1,14 @@
+commit : 9fa657a
+
+Ou cela s'arrete : VALIDATION
+
+La ligne : Kernel/Runtime/NKGraph/src/NKGraph/NkNodeGraph.inl:579
+C'est le « return NkLinkError::NK_LinkError_Type_Mismatch; » de Connect. La condition, lignes 577 et 578, appelle Accepts (ligne 361) : reel et texte sont deux types différents, et aucune conversion de l'un vers l'autre n'est déclarée. Le lien resultat vers texte est refusé (« type-incompatible ») et n'est jamais posé. Le lien apres vers avant passe : la ligne 577 ne compare les types que pour les prises de données.
+
+Le temoin :
+par le graphe : 0
+le noeud seul : 5
+apres correction : 5
+Le 5 du noeud seul prouve que l'addition et ses valeurs par défaut sont bonnes. Le 0 vient donc du lien absent : BuildPlan répond « ok » avec 3 étapes, mais l'entrée texte y est libre (NK_EVAL_NO_SOURCE) et sans valeur par défaut, donc elle vaut 0. Seul le retour de Connect signale la faute. La correction est une ligne de petit_graphe.cpp, g.AllowConversion(reel, texte), placée avant les liens. Le reste du programme est identique et le 5 arrive à l'affichage : la boucle est juste, et il ne manquait que cette conversion.
+
+Ce que le projet devra faire : déclarer dès l'enregistrement des types les conversions que le script visuel permet (au moins reel vers texte), et fournir le code qui convertit, car le coeur ne fait qu'autoriser le lien. L'éditeur devra lire le retour de chaque Connect et montrer le refus à l'auteur, puisque BuildPlan accepte un graphe où il manque un lien.

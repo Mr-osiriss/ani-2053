@@ -1,0 +1,13 @@
+prises et valeurs par defaut : ok
+Connect apres vers avant : ok
+Connect resultat vers texte : type-incompatible
+BuildPlan : ok
+etapes du plan : 3
+par le graphe : 0
+le noeud seul : 5
+prises et valeurs par defaut : ok
+Connect apres vers avant : ok
+Connect resultat vers texte : ok
+BuildPlan : ok
+etapes du plan : 3
+apres correction : 5
