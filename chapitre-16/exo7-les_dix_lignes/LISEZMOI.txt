@@ -1,0 +1,12 @@
+Les Quatre Boîtes : une petite fenêtre pour choisir un fichier, un nom, un dossier, une couleur
+
+1. Double-cliquez sur l'icône « Quatre Boîtes » : une fenêtre vide et une fenêtre noire s'ouvrent.
+2. Glissez la fenêtre noire à côté de l'autre, en la tenant par le haut : vos choix s'y écriront.
+3. Cliquez au milieu de la fenêtre vide avant chaque touche, sinon rien ne se passe.
+4. Appuyez sur O, cliquez sur un fichier, puis sur « Ouvrir » : son emplacement s'écrit.
+5. Appuyez sur S, tapez un nom, puis cliquez sur « Enregistrer » : le nom est noté, rien de plus.
+6. Appuyez sur D, cliquez sur un dossier, puis sur « OK » : son emplacement s'écrit.
+7. Appuyez sur C, cliquez sur une couleur, puis sur « OK » : le numéro de la couleur s'écrit.
+8. Cliquez sur « Annuler » dans une boîte si vous changez d'avis : aucun choix n'est gardé.
+9. Appuyez sur Échap, dans la fenêtre vide, pour tout fermer.
+10. Cherchez le reste dans c3-exo9_reponse.md, dossier chapitre-03/exo9-les_quatre_dialogues.
