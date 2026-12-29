@@ -1,0 +1,68 @@
+commit : 1b40623
+La commande : git grep -n "boardDirty = true" -- Applications/NkRef
+Les sites : 19
+
+Tous sont dans Applications/NkRef/src/NkRef/main.cpp. Sauf mention contraire, les numéros de
+ligne ci-dessous sont ceux de ce fichier.
+
+Avec Avant : 774 816 853 886 1361 1432 1435 1460 1540 1616 1661 1663 1665 1800 1884 1886 1888
+Sans Avant : 1650, 1654
+Avec un numero de geste : 1361, 1661, 1884
+(ces trois-là font aussi partie de la liste Avec Avant)
+
+Où placer l'appel
+Aux 19 sites, l'étoile s'allume après la modification. Avant ne va donc jamais sur la ligne de
+l'étoile, mais plus haut :
+- 774, image ajoutée : avant AddItem, ligne 771, après les sorties en échec.
+- 816, collage : avant AddItem, ligne 813.
+- 853, suppression : avant RemoveSelected, ligne 845, si la sélection n'est pas vide.
+- 886, profondeur : avant RaiseActive, ligne 878, si l'image active a un voisin de ce côté.
+- 1432 et 1435, miroirs au clavier : avant MirrorSelected, lignes 1431 et 1434.
+- 1460, 1540, 1616 et 1800, rangement : avant Pack, lignes 1459, 1539, 1615 et 1799.
+- 1361, relâchement du bouton : trop tard, l'image a déjà bougé. L'appel va dans le mouvement de
+  la souris, avant 1386 (déplacer), 1402 (échelle) et 1417 (rotation). Un simple clic, sans
+  mouvement, n'empile alors rien.
+  Ce site sert aussi au crayon (NkMode::Draw, ligne 1360) : pour lui, pas d'Avant.
+- 1661 et 1884, curseur d'opacité : SliderFloat (1660 et 1883) écrit dans it.opacity avant de
+  rendre true. Dans le if, il est déjà trop tard. Il faut donner au curseur une copie de
+  l'opacité, puis, s'il rend true, appeler Avant et recopier la valeur dans it.opacity.
+- 1663, 1665, 1886 et 1888, cases Miroir : même piège avec Checkbox (1662, 1664, 1885, 1887),
+  même remède, mais sans numéro de geste : un clic est une seule action.
+
+Les gestes
+Le mouvement de la souris et le curseur modifient la planche à répétition tant que le bouton est
+tenu. Un numéro nouveau à chaque appui, le même jusqu'au relâchement, donne une seule annulation
+par geste. FinDuGeste() se place au relâchement du bouton gauche, après la ligne 1361.
+
+Pourquoi deux sites sans Avant
+1650 (annuler le dernier trait) et 1654 (effacer tous les traits) ne changent que strokes.
+L'instantané copie items et active : Avant empilerait une copie identique, et Annuler ne rendrait
+aucun trait. Effacer tous les traits mériterait pourtant de s'annuler : il faut d'abord ajouter
+strokes à l'instantané.
+
+Ce que l'instantane ne couvre pas :
+- strokes, les traits de crayon (NkRefBoard.h:61). Ils changent en 1288 (BeginStroke), 1383
+  (AppendStrokePoint), 1649 (UndoStroke), 1653 (ClearStrokes), 1080 (clearBoard) et 1133
+  (ouverture d'une planche).
+- mNextId, le prochain numéro d'image (NkRefBoard.h:369), privé, avancé par AddItem. Sans danger :
+  après une annulation, un numéro est sauté, jamais réutilisé.
+- textures (605) et sources (609), hors de la planche mais alignées sur les index de items.
+  Annuler une suppression rend l'image dans items, alors que sa texture est détruite (848) et ses
+  octets retirés. Ajout, suppression et profondeur doivent donc aussi remettre ces deux tableaux
+  en accord avec items.
+- la vue, le thème et la grille, enregistrés dans le fichier (NkRefFile.h:106 à 113) mais absents
+  de NkRefBoard.
+Ouvrir une planche (1084) ou en créer une (1183) remplace tout : il faut appeler Vider(), sinon
+Annuler ramènerait les images de l'ancienne planche.
+
+Enregistré sans marquer la planche
+- La grille : la touche G (1456) inverse showGrid, que NkRefSerialize écrit (NkRefFile.h:113), et
+  aucun boardDirty = true ne suit. De même en 1573, 1588 et 1703.
+- Le thème (1568, 1584, 1714, 1720, 1873) et la vue (1231, 1378, 1511, 1524, 1526, 1619, 1804).
+- Le déplacement par le crochet d'agent (1537) : il change la position des images sans étoile.
+  Celui-là demande un Avant, alors qu'aucune recherche sur boardDirty ne le montre.
+
+Mon verdict : LISTES_DIFFERENTES
+Les traits effacés (1650, 1654) sont à sauver mais un Avant n'y rendrait rien, le déplacement par
+l'agent (1537) demande un Avant sans marquer la planche, et là où les deux listes se croisent,
+l'instantané se prend avant la modification, quand l'étoile s'allume après.

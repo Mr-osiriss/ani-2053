@@ -1,0 +1,12 @@
+1. au depart, rien a annuler ni a refaire OK
+2. une suppression retire l'image et devient annulable OK
+3. annuler la suppression rend l'image OK
+4. refaire supprime de nouveau l'image OK
+5. un futur existe apres une annulation OK
+6. une action nouvelle efface le futur OK
+7. un glisser de cent pas tient en une annulation OK
+8. annuler le glisser rend la position de depart OK
+9. deux gestes demandent deux annulations OK
+10. la pile est bornee et oublie le plus vieux OK
+11. annuler puis refaire redonne exactement l'etat OK
+TOUS LES TESTS PASSENT

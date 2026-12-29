@@ -1,0 +1,35 @@
+commit : 1b40623
+
+La conversion : (x, y, z) devient (x, z, -y) quand le fichier annonce Z_UP ; rien ne change
+quand il annonce Y_UP.
+
+Comment les nombres le disent :
+Le triangle est (0, 0, 0), (1, 3, 0), (0, 0, 2). Il est debout en Z montant, et ses trois
+valeurs non nulles sont différentes : on peut suivre chacune d'elles à la sortie. Avec
+(1, 0, 0) à la place de (1, 3, 0), y serait nul partout et son signe ne se verrait que dans
+un -0.
+yup.dae rend les sommets tels qu'écrits. C'est le témoin : l'écart vient bien de up_axis,
+seule ligne qui diffère entre les deux fichiers.
+zup.dae :
+  (1, 3, 0) devient (1, 0, -3) : le 1 reste en x, le 3 passe de y à z et change de signe.
+  (0, 0, 2) devient (0, 2, 0)  : le 2 passe de z à y, sans changer de signe.
+Donc x' = x, y' = z, z' = -y. Les -0 affichés sont des zéros dont le signe a changé.
+C'est un quart de tour exact, de -90 degrés autour de x : les longueurs sont gardées, et le
+déterminant vaut +1, donc l'objet est tourné, pas reflété comme dans un miroir.
+
+Le symptome :
+Sans conversion, la hauteur du modèle, écrite en z, resterait en z, qui est horizontal dans
+le moteur, où y monte. Le modèle serait couché : un personnage serait allongé au sol, la tête
+vers +z, et un arbre aurait le tronc à l'horizontale. Ici, le sommet haut (0, 0, 2) resterait
+à la hauteur 0 au lieu de monter à 2. Formes, proportions et taille resteraient justes. Si
+l'origine est aux pieds, au centre du modèle, la moitié de son épaisseur passerait sous le sol.
+
+Sans lire le fichier :
+Sur la capture, on prend un objet dont on connaît le haut (personnage, arbre, porte) et on le
+compare au sol ou à la grille. Le défaut est l'axe non converti si :
+1. le haut de l'objet est couché dans le plan du sol, à 90 degrés exactement de la verticale ;
+2. son axe gauche-droite est resté horizontal : il a basculé autour de x seulement ;
+3. ses proportions sont intactes, et un texte ou un détail asymétrique n'est pas en miroir ;
+4. le sol et les objets venus d'autres fichiers sont droits : ce n'est pas la caméra qui penche.
+Un autre angle, une tête en bas (180 degrés) ou un miroir signalent un autre défaut. Une sphère
+ou un cube ne prouvent rien : après un quart de tour, ils ont la même silhouette.

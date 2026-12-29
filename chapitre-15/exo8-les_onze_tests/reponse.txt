@@ -1,0 +1,34 @@
+commit : 1b40623
+
+Ce que les tests prouvent :
+Le composant NkRefHistorique tient ses trois règles contre le vrai modèle NkRefBoard, sans
+fenêtre ni image.
+- Un geste, un instantané : cent pas de glisser s'annulent en une fois (test 7), la position
+  de départ revient au bit près (test 8) et deux gestes demandent deux annulations (test 9).
+- Un instantané nouveau vide le futur : après une annulation puis une action, Refaire
+  retourne false et ne touche pas la planche (test 6). Le test 5 vérifie avant cela qu'une
+  annulation crée bien un futur.
+- La pile est bornée : après 60 actions, on annule 50 fois exactement et l'on s'arrête à
+  l'état qui suivait la dixième, donc ce sont bien les plus vieux qui sont oubliés (test 10).
+Au départ il n'y a rien à annuler (test 1) ; une suppression s'annule et se refait (tests 2
+à 4) ; cinq actions différentes, annulées puis refaites, redonnent chaque état traversé
+(test 11). L'égalité porte sur active, sur l'ordre des images et sur tous leurs champs, sans
+tolérance.
+
+Ce qu'ils ne prouvent pas :
+Rien sur l'application NkRef : ces tests ne lancent pas main.cpp, qui n'appelle pas cet
+historique.
+- Les traits de crayon : la planche porte aussi strokes, que les instantanés ne copient pas.
+  Annuler ne rend ni un trait effacé ni la planche d'avant un trait. Aucun test ne le vérifie.
+- Les images elles-mêmes : main.cpp tient deux tableaux, textures et sources, alignés sur les
+  index de items. À la suppression, il détruit la texture et retire les octets source.
+  Annuler rendrait l'item dans le modèle, mais plus son image : les tableaux seraient
+  décalés. Pour brancher l'historique, il faut garder ces ressources et les retrouver par
+  l'id de l'item, pas par son index.
+- Les appels : rien ne dit que l'application appellera Avant avant chaque modification, avec
+  un numéro par geste, puis FinDuGeste au relâchement de la souris. Un Avant oublié rend
+  l'action impossible à annuler seule, et les tests resteraient verts.
+- Le reste autour : raccourcis clavier, étoile « non enregistré » du titre, Vider à
+  l'ouverture d'un autre fichier, et le coût en temps et en mémoire sur une grande planche,
+  qui n'a pas été mesuré.
+Onze tests verts garantissent donc le composant, pas l'annulation dans l'application.
